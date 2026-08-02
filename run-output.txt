@@ -1,0 +1,61 @@
+=== ROLES ===
+buyer       0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+seller      0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
+facilitator 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+token       0x5FbDB2315678afecb367f032d93F642f64180aa3 (EIP-3009, name='USD Coin' version='2')
+chain       31337 block 6n
+
+=== 1. SERVER: 402 PaymentRequirements ===
+{
+ "scheme": "exact",
+ "network": "eip155:31337",
+ "amount": "1000000",
+ "asset": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+ "payTo": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+ "resource": "http://localhost:4021/paid",
+ "description": "Atom x402 proof",
+ "mimeType": "application/json",
+ "maxTimeoutSeconds": 300,
+ "extra": {
+  "name": "USD Coin",
+  "version": "2"
+ }
+}
+
+=== 2. CLIENT: sign with real @x402/evm ExactEvmScheme ===
+payload.authorization = {
+ "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+ "to": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+ "value": "1000000",
+ "validAfter": "0",
+ "validBefore": "1785667646",
+ "nonce": "0xd0c11be43f42bc65e7b864a61878618b1440bada908d4d679ba474bfb78e0f70"
+}
+payload.signature     = 0x7b59e0b5a0025b3029dc5727a1671f99a162fd1488bbdef9f9521b2da1230d3525ec2616cd6a7f1a066b8da1e77feb2e0c441ed0690248fb8e9a6e43cb71e2d11c
+signature length      = 132 chars (65-byte ECDSA)
+
+=== 3. FACILITATOR: verify ===
+{
+ "isValid": true,
+ "payer": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+}
+
+=== balances BEFORE settle ===
+buyer  39.000000 USDC   seller 1.000000 USDC
+
+=== 4. FACILITATOR: settle ON-CHAIN ===
+{
+ "success": true,
+ "transaction": "0xa0403cbe086b2b48a273de96a4efbed1602f3152c885b5c903f557fae70657fd",
+ "network": "eip155:31337",
+ "payer": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+}
+receipt status  = success | block 7n | gasUsed 68229n
+receipt from    = 0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266 (facilitator paid the gas — buyer paid ZERO gas)
+logs emitted    = 2
+
+=== balances AFTER settle ===
+buyer  38.000000 USDC   seller 2.000000 USDC
+
+=== 5. REPLAY the same signed payload (nonce must be burned) ===
+verify again -> {"isValid":false,"invalidReason":"invalid_exact_evm_transaction_simulation_failed","payer":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","invalidMessage":"The contract function \"transferWithAuthorization\" reverted with the following reason:\nauth already used\n\nContract Call:\n  address:   0x5FbDB2315678afecb367f032d93F642f64180aa3\n  function:  transferWithAuthorization(address from, address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)\n  args:                               (0x70997970C51812dc3A010C7d01b50e0d17dc79C8, 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC, 1000000, 0, 1785667646, 0xd0c11be43f42bc65e7b864a61878618b1440bada908d4d679ba474bfb78e0f70, 28, 0x7b59e0b5a0025b3029dc5727a1671f99a162fd1488bbdef9f9521b2da1230d35, 0x25ec2616cd6a7f1a066b8da1e77feb2e0c441ed0690248fb8e9a6e43cb71e2d1)\n\nDocs: https://viem.sh/docs/contract/readContract\nDetails: execution reverted: auth already used\nVersion: viem@2.55.10"}
